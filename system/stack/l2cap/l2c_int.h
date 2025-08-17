@@ -639,7 +639,7 @@ struct tL2C_CB {
 
   bool disallow_switch;     /* false, to allow switch at create conn */
   uint16_t num_lm_acl_bufs; /* # of ACL buffers on controller */
-  uint16_t full_num_lm_acl_bufs; /* Total # of ACL buffers on controller */
+  uint16_t full_num_lm_acl_bufs; /* Total # of ACL buffers on controller (before A2DP offload coex reservation) */
   uint16_t idle_timeout;    /* Idle timeout */
   uint16_t pending_acks_until_coex_cb;
   tL2C_COEX_READY coex_cb;

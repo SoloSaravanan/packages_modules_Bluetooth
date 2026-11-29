@@ -3023,11 +3023,15 @@ static uint8_t bta_av_get_coex_opcode(void) {
 static void offload_vendor_callback(tBTM_VSC_CMPL* param) {
   tBTA_AV value{0};
   uint8_t sub_opcode = 0;
-  if (param->param_len) {
+  if (param->param_len >= 1) {
     log::debug("param_len = {} status = {}", param->param_len, param->p_param_buf[0]);
     value.status = static_cast<tBTA_AV_STATUS>(param->p_param_buf[0]);
   }
   if (value.status == 0) {
+    if (param->param_len < 2) {
+      log::error("coex/offload vendor response too short: {}", param->param_len);
+      return;
+    }
     sub_opcode = param->p_param_buf[1];
     log::debug("subopcode = {}", sub_opcode);
     switch (sub_opcode) {
@@ -3074,7 +3078,10 @@ static void offload_vendor_callback(tBTM_VSC_CMPL* param) {
 
 // Number of ACL buffers reserved for A2DP offload coex
 static uint8_t bta_av_get_coex_buffer_count(void) {
-  return osi_property_get_int32("persist.bluetooth.a2dp_offload.coex_buf_count", 0);
+  int32_t count = osi_property_get_int32("persist.bluetooth.a2dp_offload.coex_buf_count", 0);
+  if (count < 0) count = 0;
+  if (count > 0xff) count = 0xff;
+  return static_cast<uint8_t>(count);
 }
 
 static void bta_av_vendor_offload_start(tBTA_AV_SCB* p_scb, tBT_A2DP_OFFLOAD* offload_start) {

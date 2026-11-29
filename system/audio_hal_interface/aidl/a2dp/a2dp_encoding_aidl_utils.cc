@@ -120,6 +120,11 @@ bool convertCodecCapabilities(const CodecId& codec_id, const std::vector<uint8_t
                               uint8_t* codec_info) {
   switch (codec_id.getTag()) {
     case CodecId::a2dp: {
+      constexpr size_t kHeaderSize = 3;
+      if (capabilities.size() > AVDT_CODEC_SIZE - kHeaderSize) {
+        log::error("A2DP codec capabilities too large: {}", capabilities.size());
+        return false;
+      }
       auto id = codec_id.get<CodecId::a2dp>();
       codec_info[0] = 2 + capabilities.size();
       codec_info[1] = AVDT_MEDIA_TYPE_AUDIO << 4;
@@ -128,6 +133,11 @@ bool convertCodecCapabilities(const CodecId& codec_id, const std::vector<uint8_t
       return true;
     }
     case CodecId::vendor: {
+      constexpr size_t kHeaderSize = 9;
+      if (capabilities.size() > AVDT_CODEC_SIZE - kHeaderSize) {
+        log::error("vendor codec capabilities too large: {}", capabilities.size());
+        return false;
+      }
       auto id = codec_id.get<CodecId::vendor>();
       uint32_t vendor_id = static_cast<uint32_t>(id.id);
       uint16_t codec_id = static_cast<uint16_t>(id.codecId);
@@ -150,11 +160,14 @@ bool convertCodecCapabilities(const CodecId& codec_id, const std::vector<uint8_t
   return false;
 }
 
-a2dp_configuration convertA2dpConfiguration(const A2dpConfiguration& config) {
-  a2dp_configuration result_config;
+std::optional<a2dp_configuration> convertA2dpConfiguration(const A2dpConfiguration& config) {
+  a2dp_configuration result_config{};
   result_config.remote_seid = config.remoteSeid;
   result_config.vendor_specific_parameters = config.parameters.vendorSpecificParameters;
-  convertCodecCapabilities(config.id, config.configuration, result_config.codec_config);
+  if (!convertCodecCapabilities(config.id, config.configuration, result_config.codec_config)) {
+    log::error("cannot convert codec capabilities from provider");
+    return std::nullopt;
+  }
   result_config.codec_parameters.channel_mode = convertChannelMode(config.parameters.channelMode);
   result_config.codec_parameters.sample_rate =
           convertSampleRate(config.parameters.samplingFrequencyHz);

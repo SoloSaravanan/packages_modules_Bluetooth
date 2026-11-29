@@ -658,10 +658,14 @@ provider::get_a2dp_configuration(
 
   log::info("provider selected {}", result->toString());
   auto a2dp_configuration = convertA2dpConfiguration(result.value());
-  a2dp_configuration.codec_parameters.codec_type =
+  if (!a2dp_configuration.has_value()) {
+    log::error("provider returned invalid codec capabilities");
+    return std::nullopt;
+  }
+  a2dp_configuration->codec_parameters.codec_type =
           is_source ? provider_info->SourceCodecIndex(result->id).value()
                     : provider_info->SinkCodecIndex(result->id).value();
-  return std::make_optional(a2dp_configuration);
+  return a2dp_configuration;
 }
 
 /***
